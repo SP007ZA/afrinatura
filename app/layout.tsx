@@ -5,6 +5,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { WhatsAppButton } from '@/components/whatsapp-button';
 import { SiteChrome } from '@/components/site-chrome';
+import { AuthSessionSync } from '@/components/auth-session-sync';
 import { Fraunces, Inter } from 'next/font/google';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${inter.variable} ${fraunces.variable} min-h-screen flex flex-col bg-background font-sans text-ink antialiased`}>
+        <AuthSessionSync />
         <SiteChrome
           header={<SiteHeader />}
           footer={<SiteFooter />}

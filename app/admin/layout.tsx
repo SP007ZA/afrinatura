@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { LayoutDashboard, Package, Tags, ShoppingBag, Star, Mail, Settings, LogOut, PanelsTopLeft, Image as ImageIcon, Users, Database, ShieldCheck, KeyRound, ScrollText } from 'lucide-react';
+import { LayoutDashboard, Package, Tags, ShoppingBag, Star, Mail, Settings, PanelsTopLeft, Image as ImageIcon, Users, Database, ShieldCheck, KeyRound, ScrollText } from 'lucide-react';
 import { AdminRealtimeRefresh } from '@/components/admin/admin-realtime-refresh';
+import { SignOutButton } from '@/components/admin/sign-out-button';
 import { auth } from '@/lib/auth';
 import { getStaffAccess, isBootstrapAvailable } from '@/lib/rbac';
 
@@ -57,11 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </nav>
         <div className="p-3 mt-auto border-t border-stone-200">
           <p className="px-3 text-xs text-stone-500 mb-2">{session.user.email}</p>
-          <form action="/api/auth/signout" method="post">
-            <button className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-stone-700 hover:bg-stone-100">
-              <LogOut className="w-4 h-4" />Sign out
-            </button>
-          </form>
+          <SignOutButton />
         </div>
       </aside>
       <div className="flex-1 min-w-0">
