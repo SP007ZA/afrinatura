@@ -1,17 +1,24 @@
 import crypto from 'crypto';
 
-const PAYFAST_HOST = process.env.PAYFAST_MODE === 'live'
+const PAYFAST_HOST = process.env.PAYFAST_MODE?.trim().toLowerCase() === 'live'
   ? 'www.payfast.co.za'
   : 'sandbox.payfast.co.za';
 const PAYFAST_URL = `https://${PAYFAST_HOST}/eng/process`;
 
+function encodePayfastValue(value: string): string {
+  return encodeURIComponent(value)
+    .replace(/[!'()*~]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)
+    .replace(/%20/g, '+');
+}
+
 function payfastSignature(data: Record<string, string>): string {
-  const str = Object.keys(data).sort()
-    .filter((k) => k !== 'signature' && data[k] !== '')
-    .map((k) => `${k}=${encodeURIComponent(data[k]).replace(/%20/g, '+')}`)
+  const str = Object.keys(data)
+    .filter((key) => key !== 'signature' && data[key].trim() !== '')
+    .map((key) => `${key}=${encodePayfastValue(data[key].trim())}`)
     .join('&');
-  const withPass = process.env.PAYFAST_PASSPHRASE
-    ? `${str}&passphrase=${encodeURIComponent(process.env.PAYFAST_PASSPHRASE).replace(/%20/g, '+')}`
+  const passphrase = process.env.PAYFAST_PASSPHRASE?.trim();
+  const withPass = passphrase
+    ? `${str}&passphrase=${encodePayfastValue(passphrase)}`
     : str;
   return crypto.createHash('md5').update(withPass).digest('hex');
 }
@@ -20,15 +27,18 @@ export function buildPayfastForm(input: {
   orderNumber: string; amountCents: number; itemName: string;
   nameFirst: string; nameLast: string; email: string;
 }) {
+  const merchantId = process.env.PAYFAST_MERCHANT_ID?.trim();
+  const merchantKey = process.env.PAYFAST_MERCHANT_KEY?.trim();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
   const missing = [
-    !process.env.PAYFAST_MERCHANT_ID && 'PAYFAST_MERCHANT_ID',
-    !process.env.PAYFAST_MERCHANT_KEY && 'PAYFAST_MERCHANT_KEY',
-    !process.env.NEXT_PUBLIC_SITE_URL && 'NEXT_PUBLIC_SITE_URL',
+    !merchantId && 'PAYFAST_MERCHANT_ID',
+    !merchantKey && 'PAYFAST_MERCHANT_KEY',
+    !siteUrl && 'NEXT_PUBLIC_SITE_URL',
   ].filter((key): key is string => Boolean(key));
   if (missing.length) throw new Error(`Missing payment configuration: ${missing.join(', ')}`);
 
-  const notifyUrl = process.env.PAYFAST_NOTIFY_URL
-    ?? `${process.env.NEXT_PUBLIC_SITE_URL}/api/payfast/notify`;
+  const notifyUrl = process.env.PAYFAST_NOTIFY_URL?.trim()
+    || `${siteUrl}/api/payfast/notify`;
   try {
     new URL(notifyUrl);
   } catch {
@@ -36,10 +46,10 @@ export function buildPayfastForm(input: {
   }
 
   const data: Record<string, string> = {
-    merchant_id: process.env.PAYFAST_MERCHANT_ID!,
-    merchant_key: process.env.PAYFAST_MERCHANT_KEY!,
-    return_url: `${process.env.NEXT_PUBLIC_SITE_URL}/checkout/success?order=${input.orderNumber}`,
-    cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/checkout/cancelled?order=${input.orderNumber}`,
+    merchant_id: merchantId!,
+    merchant_key: merchantKey!,
+    return_url: `${siteUrl}/checkout/success?order=${input.orderNumber}`,
+    cancel_url: `${siteUrl}/checkout/cancelled?order=${input.orderNumber}`,
     notify_url: notifyUrl,
     name_first: input.nameFirst,
     name_last: input.nameLast,

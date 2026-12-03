@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const data: Record<string, string> = {};
   form.forEach((v, k) => { data[k] = String(v); });
 
-  if (!process.env.PAYFAST_MERCHANT_ID || data.merchant_id !== process.env.PAYFAST_MERCHANT_ID) {
+  if (!process.env.PAYFAST_MERCHANT_ID || data.merchant_id !== process.env.PAYFAST_MERCHANT_ID.trim()) {
     return new NextResponse('Invalid merchant', { status: 400 });
   }
   if (!await verifyPayfastITN(data)) return new NextResponse('Invalid PayFast notification', { status: 400 });
