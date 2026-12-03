@@ -1,69 +1,63 @@
-import Image from "next/image";
+import Link from 'next/link';
+import { listProducts } from '@/lib/queries/products';
+import { ProductCarousel } from '@/components/product-carousel';
+import { NewsletterForm } from '@/components/newsletter-form';
+import { HeroMediaBanner } from '@/components/hero-media-banner';
+import { getHeroBanners } from '@/lib/queries/hero-banners';
 
-export default function Home() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const [featured, banners] = await Promise.all([
+    listProducts({ featured: true }),
+    getHeroBanners(),
+  ]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <HeroMediaBanner banners={banners} />
+
+      {/* Product carousel */}
+      <section className="py-16 bg-white">
+        <div className="mx-auto max-w-7xl px-6">
+          <div className="flex items-end justify-between mb-8">
+            <div>
+              <h2 className="text-3xl font-semibold tracking-tight">Featured products</h2>
+              <p className="mt-2 text-stone-600">A moving look at what we make.</p>
+            </div>
+            <Link href="/shop" className="text-emerald-800 font-medium hover:underline">
+              View all →
+            </Link>
+          </div>
+          <ProductCarousel products={featured} />
+        </div>
+      </section>
+
+      <section className="border-y border-brand/10 bg-brand-soft/40">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px px-5 sm:px-6 md:grid-cols-4">
+          {['Natural ingredients','South African quality','Nationwide delivery','Secure PayFast checkout'].map((label)=>(
+            <div key={label} className="px-3 py-6 text-center text-sm font-bold text-brand md:py-8">{label}</div>
+          ))}
+        </div>
+      </section>
+
+      {/* About strip */}
+      <section className="py-20 bg-[#fbf9f4]">
+        <div className="mx-auto max-w-4xl px-6 text-center">
+          <h2 className="text-3xl font-semibold tracking-tight">From the earth, for you.</h2>
+          <p className="mt-4 text-lg text-stone-600">
+            Afrinatura blends traditional African botanical knowledge with modern formulation care.
+            Every product is crafted in small batches, third-party tested, and shipped nationwide.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="bg-brand-dark text-white">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 md:flex md:items-center md:justify-between">
+          <div><p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-light">Stay inspired</p><h2 className="mt-2 font-serif text-3xl">Wellness news in your inbox</h2></div>
+          <NewsletterForm />
         </div>
-      </main>
-    </div>
+      </section>
+    </>
   );
 }

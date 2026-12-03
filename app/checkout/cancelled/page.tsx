@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function CancelledPage(){return <div className="mx-auto max-w-xl px-5 py-20 text-center"><h1 className="font-serif text-4xl text-brand">Payment cancelled</h1><p className="mt-3 text-stone-600">No payment was taken. Your cart has been kept for you.</p><Link href="/cart" className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Return to cart</Link></div>}

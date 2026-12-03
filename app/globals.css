@@ -1,26 +1,147 @@
-@import "tailwindcss";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+body { margin: 0; }
+* { box-sizing: border-box; }
+
+@layer base {
+  h1, h2, h3 { text-wrap: balance; }
+  a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: #d9a000; color: #064e20; }
+}
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* AfriNatura Brand Colours */
+  --brand: 6 78 32;              /* Deep forest green */
+  --brand-dark: 3 52 24;         /* Dark botanical green */
+  --brand-light: 34 139 34;      /* Leaf green */
+  --brand-soft: 220 237 215;     /* Soft natural green */
+
+  /* Gold Palette */
+  --gold: 218 160 0;             /* Rich golden yellow */
+  --gold-light: 255 204 51;      /* Bright gold */
+  --gold-dark: 166 105 0;        /* Antique gold */
+
+  /* Background Colours */
+  --background: 255 254 249;     /* Warm white */
+  --surface: 248 250 242;        /* Natural cream */
+  --text: 25 55 30;              /* Deep botanical text */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Gold gradient */
+.gold-gradient {
+  background: linear-gradient(
+    135deg,
+    #a66900 0%,
+    #d9a000 35%,
+    #ffda55 55%,
+    #c58a00 100%
+  );
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Green gradient */
+.green-gradient {
+  background: linear-gradient(
+    135deg,
+    #034018 0%,
+    #06782c 50%,
+    #42a82b 100%
+  );
+}
+
+/* Premium brand gradient */
+.brand-gradient {
+  background: linear-gradient(
+    120deg,
+    #064e20 0%,
+    #087b32 45%,
+    #d9a000 100%
+  );
+}
+
+/* Gold text */
+.gold-text {
+  background: linear-gradient(
+    90deg,
+    #a66900,
+    #ffd84d,
+    #c58a00
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Natural background */
+.nature-background {
+  background-color: #fffef9;
+}
+
+/* Gold border */
+.gold-border {
+  border: 1px solid #d9a000;
+}
+
+/* Brand hover effect */
+.brand-hover {
+  transition: all 0.3s ease;
+}
+
+.brand-hover:hover {
+  color: #d9a000;
+  transform: translateY(-2px);
+}
+
+/* Marquee animation */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Subtle botanical animation */
+@keyframes leafFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-leaf {
+  animation: leafFloat 4s ease-in-out infinite;
+}
+
+@keyframes bannerFadeIn {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-banner-fade {
+  animation: bannerFadeIn 500ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-banner-fade {
+    animation: none;
+  }
 }
