@@ -57,7 +57,7 @@ export function PaymentConfirmation({ orderNumber, initiallyPaid }: {
           : 'We are waiting for PayFast’s verified payment notification. This page will check for an update for up to two minutes.'}
         {orderNumber && <> Order reference: <strong>{orderNumber}</strong>.</>}
       </p>
-      <Link href="/shop" className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Continue shopping</Link>
+      <Link href="/#shop" className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Continue shopping</Link>
     </div>
   );
 }

@@ -29,7 +29,7 @@ export const DEFAULT_SITE_UI_SECTIONS: SiteUiSection[] = [
       {
         id: '00000000-0000-4000-8000-000000000002',
         label: 'Shop products',
-        href: '/shop',
+        href: '/#shop',
         pageSlug: null,
         pageTitle: null,
         pageContent: null,

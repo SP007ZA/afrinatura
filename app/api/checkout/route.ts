@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Some prices changed. Review your updated cart before continuing.' }, { status: 409 });
   }
 
-  const subtotal = cart.items.reduce((sum, item) => sum + item.currentPriceCents * item.qty, 0);
+  const subtotal = cart.items.reduce((sum, item) => sum + item.discountedUnitPriceCents * item.qty, 0);
   const shippingSettings = await getShippingSettings();
   const shippingVendor = shippingSettings.shippingVendors.find((vendor) => vendor.id === parsed.data.shippingVendorId);
   if (!shippingVendor) {
@@ -118,8 +118,8 @@ export async function POST(req: NextRequest) {
       orderId: order.id, variantId: it.variantId,
       cartItemId: it.id, imageUrl: it.image,
       productName: it.productName, variantName: it.variantName,
-      qty: it.qty, unitPriceCents: it.currentPriceCents,
-      lineTotalCents: it.currentPriceCents * it.qty,
+      qty: it.qty, unitPriceCents: it.discountedUnitPriceCents,
+      lineTotalCents: it.discountedUnitPriceCents * it.qty,
       }))
     );
   } catch (error) {

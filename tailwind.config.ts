@@ -21,8 +21,8 @@ const config: Config = {
         background: 'rgb(var(--background) / <alpha-value>)',
       },
       fontFamily: {
-        serif: ['var(--font-fraunces)', 'Georgia', 'serif'],
-        sans:  ['var(--font-inter)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-nunito)', 'system-ui', 'sans-serif'],
+        sans:  ['var(--font-open-sans)', 'system-ui', 'sans-serif'],
       },
       animation: {
         marquee: 'marquee 40s linear infinite',

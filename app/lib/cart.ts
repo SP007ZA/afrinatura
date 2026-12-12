@@ -3,6 +3,8 @@ import { randomBytes } from 'crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { cartItems, carts, productImages, products, productVariants } from '@/lib/db/schema';
+import { getDiscountedUnitPriceCents, getVolumeDiscountPercent } from '@/lib/volume-discounts';
+import { getVolumeDiscountSettings } from '@/lib/queries/volume-discounts';
 
 const COOKIE = 'afrinatura_cart';
 const COOKIE_OPTS = {
@@ -29,9 +31,9 @@ export async function getOrCreateCart(): Promise<string> {
 }
 
 export async function readCart(token: string | null) {
-  if (!token) return { token: null, items: [], subtotalCents: 0 };
+  if (!token) return { token: null, items: [], subtotalCents: 0, savingsCents: 0 };
   const [cart] = await db.select().from(carts).where(eq(carts.token, token)).limit(1);
-  if (!cart) return { token: null, items: [], subtotalCents: 0 };
+  if (!cart) return { token: null, items: [], subtotalCents: 0, savingsCents: 0 };
 
   const rows = await db
     .select({
@@ -55,6 +57,18 @@ export async function readCart(token: string | null) {
     .leftJoin(productImages, and(eq(productImages.productId, products.id), eq(productImages.sortOrder, 0)))
     .where(eq(cartItems.cartId, cart.id));
 
-  const subtotalCents = rows.reduce((s, r) => s + r.unitPriceCents * r.qty, 0);
-  return { token, cartId: cart.id, items: rows, subtotalCents };
+  const discounts = await getVolumeDiscountSettings();
+  const items = rows.map((row) => {
+    const discountPercent = getVolumeDiscountPercent(row.qty, discounts);
+    const discountedUnitPriceCents = getDiscountedUnitPriceCents(row.unitPriceCents, row.qty, discounts);
+    return {
+      ...row,
+      discountPercent,
+      discountedUnitPriceCents,
+      discountCents: (row.unitPriceCents - discountedUnitPriceCents) * row.qty,
+    };
+  });
+  const subtotalCents = items.reduce((sum, item) => sum + item.discountedUnitPriceCents * item.qty, 0);
+  const savingsCents = items.reduce((sum, item) => sum + item.discountCents, 0);
+  return { token, cartId: cart.id, items, subtotalCents, savingsCents };
 }

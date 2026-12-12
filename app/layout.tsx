@@ -6,12 +6,12 @@ import { SiteFooter } from '@/components/site-footer';
 import { WhatsAppButton } from '@/components/whatsapp-button';
 import { SiteChrome } from '@/components/site-chrome';
 import { AuthSessionSync } from '@/components/auth-session-sync';
-import { Fraunces, Inter } from 'next/font/google';
+import { Nunito, Open_Sans } from 'next/font/google';
 
 export const dynamic = 'force-dynamic';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' });
+const openSans = Open_Sans({ subsets: ['latin'], variable: '--font-open-sans' });
+const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito' });
 
 export const metadata: Metadata = {
   title: 'Afrinatura — Natural Herbal Wellness',
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${fraunces.variable} min-h-screen flex flex-col bg-background font-sans text-ink antialiased`}>
+      <body className={`${openSans.variable} ${nunito.variable} min-h-screen flex flex-col bg-background font-sans text-ink antialiased`}>
         <AuthSessionSync />
         <SiteChrome
           header={<SiteHeader />}

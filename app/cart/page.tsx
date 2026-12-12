@@ -8,8 +8,8 @@ import { rands } from '@/lib/utils';
 import { getProductImageSrc } from '@/lib/product-image';
 import { notifyCartUpdated } from '@/lib/client/cart-events';
 
-type CartItem = { id: string; qty: number; stockQty: number; unitPriceCents: number; compareAtCents: number | null; variantName: string; productName: string; productSlug: string; image: string | null };
-type Cart = { items: CartItem[]; subtotalCents: number };
+type CartItem = { id: string; qty: number; stockQty: number; unitPriceCents: number; discountedUnitPriceCents: number; discountPercent: number; discountCents: number; compareAtCents: number | null; variantName: string; productName: string; productSlug: string; image: string | null };
+type Cart = { items: CartItem[]; subtotalCents: number; savingsCents: number };
 
 export default function CartPage() {
   const [cart, setCart] = useState<Cart | null>(null);
@@ -60,7 +60,7 @@ export default function CartPage() {
           <h1 className="mt-1 font-serif text-4xl text-brand">Your cart</h1>
           {cart && <p className="mt-2 text-sm text-stone-600">{itemCount} {itemCount === 1 ? 'item' : 'items'} in your cart</p>}
         </div>
-        <Link href="/shop" className="inline-flex w-fit items-center gap-2 rounded-full border border-brand/20 px-5 py-2.5 text-sm font-semibold text-brand transition hover:border-brand hover:bg-brand/5">
+        <Link href="/#shop" className="inline-flex w-fit items-center gap-2 rounded-full border border-brand/20 px-5 py-2.5 text-sm font-semibold text-brand transition hover:border-brand hover:bg-brand/5">
           <ArrowLeft className="h-4 w-4" /> Continue shopping
         </Link>
       </div>
@@ -69,7 +69,7 @@ export default function CartPage() {
       {!cart ? <div className="mt-6"><button onClick={() => { setError(''); load().catch((err) => setError(err instanceof Error ? err.message : 'Unable to load your cart.')); }} className="rounded-full bg-brand px-5 py-2.5 font-semibold text-white">Try again</button></div> : null}
       {cart && <>
       {!cart.items.length ? <div className="mt-8 rounded-3xl border border-brand/10 bg-white py-16 text-center">
-        <ShoppingBag className="mx-auto h-10 w-10 text-brand/30" /><p className="mt-4 text-stone-600">Your cart is empty.</p><Link href="/shop" className="mt-5 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Continue shopping</Link>
+        <ShoppingBag className="mx-auto h-10 w-10 text-brand/30" /><p className="mt-4 text-stone-600">Your cart is empty.</p><Link href="/#shop" className="mt-5 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Continue shopping</Link>
       </div> : <div className="mt-8 grid gap-8 md:grid-cols-[1fr_340px]">
         <div className="space-y-3">
           {cart.items.map((item) => <div key={item.id} className="flex gap-3 rounded-2xl border border-brand/10 bg-white p-3 sm:gap-4 sm:p-4">
@@ -103,10 +103,13 @@ export default function CartPage() {
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="text-right font-bold tabular-nums">
-                  {rands(item.unitPriceCents * item.qty)}
+                <div className="text-right">
+                  <p className="font-bold tabular-nums">
+                  {rands(item.discountedUnitPriceCents * item.qty)}
                   {item.compareAtCents != null && <span className="ml-2 text-sm font-normal text-stone-500 line-through">{rands(item.compareAtCents * item.qty)}</span>}
-                </p>
+                  </p>
+                  {item.discountPercent > 0 && <p className="mt-1 text-xs font-semibold text-brand">{item.discountPercent}% multi-bottle discount · saved {rands(item.discountCents)}</p>}
+                </div>
               </div>
             </div>
           </div>)}
@@ -114,9 +117,10 @@ export default function CartPage() {
         <aside className="h-fit rounded-2xl bg-brand-dark p-6 text-white">
           <h2 className="font-serif text-2xl text-gold-light">Order summary</h2>
           <div className="mt-5 flex justify-between border-t border-white/15 pt-5"><span>Subtotal</span><strong className="tabular-nums">{rands(cart.subtotalCents)}</strong></div>
+          {cart.savingsCents > 0 && <div className="mt-3 flex justify-between text-sm text-gold-light"><span>Multi-bottle savings</span><strong className="tabular-nums">−{rands(cart.savingsCents)}</strong></div>}
           <p className="mt-3 text-xs leading-5 text-brand-soft">Shipping options and rates are calculated at checkout.</p>
           <Link href="/checkout" className="mt-6 block rounded-xl bg-gold py-3 text-center font-bold text-ink transition hover:bg-gold-light">Proceed to checkout</Link>
-          <Link href="/shop" className="mt-4 block text-center text-sm font-semibold text-brand-soft underline underline-offset-4 transition hover:text-white">Continue shopping</Link>
+          <Link href="/#shop" className="mt-4 block text-center text-sm font-semibold text-brand-soft underline underline-offset-4 transition hover:text-white">Continue shopping</Link>
         </aside>
       </div>}
       </>}

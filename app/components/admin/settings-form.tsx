@@ -12,6 +12,11 @@ import {
   type ShippingVendor,
 } from '@/lib/shipping';
 import { socialLinksSchema, type SocialLink } from '@/lib/social-links';
+import {
+  DEFAULT_VOLUME_DISCOUNTS,
+  volumeDiscountsSchema,
+  type VolumeDiscountSettings,
+} from '@/lib/volume-discounts';
 
 type Settings = {
   contactEmail: string;
@@ -21,12 +26,14 @@ type Settings = {
   socialLinks: SocialLink[];
   freeShippingThresholdCents: number;
   shippingVendors: ShippingVendor[];
+  volumeDiscounts: VolumeDiscountSettings;
   ga4Id: string;
 };
 
 export function SettingsForm({ initial }: { initial: Partial<Settings> }) {
   const router = useRouter();
   const initialVendors = shippingVendorsSchema.safeParse(initial.shippingVendors);
+  const initialDiscounts = volumeDiscountsSchema.safeParse(initial.volumeDiscounts);
   const [s, setS] = useState<Settings>({
     contactEmail: initial.contactEmail ?? 'info@afrinatura.co.za',
     contactPhone: initial.contactPhone ?? '+27834985907',
@@ -35,6 +42,7 @@ export function SettingsForm({ initial }: { initial: Partial<Settings> }) {
     socialLinks: socialLinksSchema.parse(initial.socialLinks ?? []),
     freeShippingThresholdCents: initial.freeShippingThresholdCents ?? DEFAULT_FREE_SHIPPING_THRESHOLD_CENTS,
     shippingVendors: initialVendors.success ? initialVendors.data : DEFAULT_SHIPPING_VENDORS,
+    volumeDiscounts: initialDiscounts.success ? initialDiscounts.data : DEFAULT_VOLUME_DISCOUNTS,
     ga4Id: initial.ga4Id ?? '',
   });
   const [busy, setBusy] = useState(false);
@@ -94,13 +102,18 @@ export function SettingsForm({ initial }: { initial: Partial<Settings> }) {
       setError(socialLinks.error.issues[0]?.message ?? 'Check the social media links.');
       return;
     }
+    const volumeDiscounts = volumeDiscountsSchema.safeParse(s.volumeDiscounts);
+    if (!volumeDiscounts.success) {
+      setError(volumeDiscounts.error.issues[0]?.message ?? 'Check the multi-bottle discounts.');
+      return;
+    }
 
     setBusy(true);
     try {
       const response = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...s, shippingVendors: vendors.data, socialLinks: socialLinks.data }),
+        body: JSON.stringify({ ...s, shippingVendors: vendors.data, socialLinks: socialLinks.data, volumeDiscounts: volumeDiscounts.data }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
@@ -184,6 +197,35 @@ export function SettingsForm({ initial }: { initial: Partial<Settings> }) {
           className="inline-flex items-center gap-2 rounded-md border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50">
           <Plus className="h-4 w-4" /> Add social media link
         </button>
+      </section>
+
+      <section className="rounded-lg border border-stone-200 bg-white p-6 space-y-4">
+        <div>
+          <h2 className="font-semibold">Multi-bottle discounts</h2>
+          <p className="mt-1 text-xs text-stone-500">These discounts are calculated and applied by the store backend to each product option quantity.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block text-xs font-medium text-stone-600">
+            Discount when buying 2 bottles (%)
+            <input type="number" min="0" max="99" step="1" value={s.volumeDiscounts.twoBottlePercent}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setS((current) => ({ ...current, volumeDiscounts: { ...current.volumeDiscounts, twoBottlePercent: Number.isFinite(value) ? value : 0 } }));
+                setSaved(false);
+              }}
+              className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </label>
+          <label className="block text-xs font-medium text-stone-600">
+            Discount when buying 3 or more bottles (%)
+            <input type="number" min="0" max="99" step="1" value={s.volumeDiscounts.threeBottlePercent}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setS((current) => ({ ...current, volumeDiscounts: { ...current.volumeDiscounts, threeBottlePercent: Number.isFinite(value) ? value : 0 } }));
+                setSaved(false);
+              }}
+              className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm" />
+          </label>
+        </div>
       </section>
 
       <section className="rounded-lg border border-stone-200 bg-white p-6 space-y-4">

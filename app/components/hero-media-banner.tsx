@@ -11,6 +11,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [loadedBannerId, setLoadedBannerId] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveIndex((current) => Math.min(current, Math.max(0, banners.length - 1)));
@@ -29,9 +30,13 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
   if (!banners.length) return null;
 
   const banner = banners[activeIndex] ?? banners[0];
+  if (!banner) return null;
   const imageSrc = getProductImageSrc(banner.imageUrl);
-  const isExternalLink = banner.linkUrl.startsWith('https://');
-  const buttonClassName = 'inline-flex items-center rounded-full bg-gold px-6 py-3 font-semibold text-ink transition hover:bg-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  const imageLoaded = loadedBannerId === banner.id;
+  const bannerHref = banner.linkUrl === '/shop' ? '/#shop' : banner.linkUrl;
+  const isExternalLink = bannerHref.startsWith('https://');
+  const linkLabel = banner.linkLabel.trim().toLowerCase() === 'shop now' ? 'Shop' : banner.linkLabel;
+  const buttonClassName = `inline-flex items-center rounded-full bg-gold px-6 py-3 font-semibold text-ink transition hover:bg-gold-light focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${imageLoaded ? 'focus-visible:outline-white' : 'focus-visible:outline-brand'}`;
 
   return (
     <section
@@ -40,7 +45,13 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="relative isolate min-h-[520px] overflow-hidden bg-brand-dark text-white sm:min-h-[580px] lg:min-h-[640px]"
+      className={`relative isolate min-h-[520px] overflow-hidden bg-white sm:min-h-[580px] lg:min-h-[640px] ${imageLoaded ? 'text-white' : 'text-brand-dark'}`}
+      style={{
+        backgroundImage: "url('/images/afrinatura-logo.png')",
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: 'min(85vw, 900px) auto',
+      }}
     >
       <div key={banner.id} className="absolute inset-0 animate-banner-fade">
         {imageSrc && (
@@ -52,9 +63,11 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
             priority={activeIndex === 0}
             sizes="100vw"
             className="object-cover"
+            onLoad={() => setLoadedBannerId(banner.id)}
+            onError={() => setLoadedBannerId(null)}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-dark/90 via-brand-dark/65 to-brand-dark/20" />
+        {imageLoaded && <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-transparent" />}
       </div>
 
       <div
@@ -65,41 +78,43 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
         className="relative mx-auto flex min-h-[520px] max-w-7xl items-center px-6 py-24 sm:min-h-[580px] lg:min-h-[640px]"
       >
         <div className="max-w-2xl pb-12">
-          <p className="text-sm font-bold uppercase tracking-[0.24em] text-gold-light">{banner.title}</p>
-          <h1 className="mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl md:text-6xl">
+          <p className={`text-sm font-bold uppercase tracking-[0.24em] ${imageLoaded ? 'text-gold-light' : 'text-gold-dark'}`}>{banner.title}</p>
+          <h1 className={`mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl md:text-6xl ${imageLoaded ? 'text-white' : 'text-brand-dark'}`}>
             {banner.heading}
           </h1>
-          {banner.description && <p className="mt-6 max-w-xl text-lg leading-7 text-white/90">{banner.description}</p>}
-          {isExternalLink ? (
-            <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer" className={`${buttonClassName} mt-8`}>
-              {banner.linkLabel}
-            </a>
-          ) : (
-            <Link href={banner.linkUrl} className={`${buttonClassName} mt-8`}>
-              {banner.linkLabel}
-            </Link>
-          )}
+          {banner.description && <p className={`mt-6 max-w-xl text-lg leading-7 ${imageLoaded ? 'text-white/90' : 'text-stone-700'}`}>{banner.description}</p>}
+          <div className="mt-8 flex flex-wrap gap-3">
+            {isExternalLink ? (
+              <a href={bannerHref} target="_blank" rel="noopener noreferrer" className={buttonClassName}>
+                {linkLabel}
+              </a>
+            ) : (
+              <Link href={bannerHref} className={buttonClassName}>
+                {linkLabel}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
 
       {banners.length > 1 && (
-        <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/35 px-3 py-2 backdrop-blur-sm">
+        <div className={`absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-2 backdrop-blur-sm ${imageLoaded ? 'bg-black/35' : 'bg-white/90 shadow-sm'}`}>
           <button type="button" onClick={() => setActiveIndex((current) => (current - 1 + banners.length) % banners.length)}
-            aria-label="Show previous banner" className="rounded-full p-1.5 text-white hover:bg-white/15">
+            aria-label="Show previous banner" className={`rounded-full p-1.5 ${imageLoaded ? 'text-white hover:bg-white/15' : 'text-brand hover:bg-brand/10'}`}>
             <ChevronLeft className="h-5 w-5" />
           </button>
           {banners.map((item, index) => (
             <button key={item.id} type="button" onClick={() => setActiveIndex(index)}
               aria-label={`Show banner ${index + 1}`} aria-current={index === activeIndex}
-              className={`h-2.5 rounded-full transition-all ${index === activeIndex ? 'w-6 bg-gold-light' : 'w-2.5 bg-white/70 hover:bg-white'}`} />
+              className={`h-2.5 rounded-full transition-all ${index === activeIndex ? 'w-6 bg-gold-light' : `w-2.5 ${imageLoaded ? 'bg-white/70 hover:bg-white' : 'bg-brand/30 hover:bg-brand/60'}`}`} />
           ))}
           <button type="button" onClick={() => setActiveIndex((current) => (current + 1) % banners.length)}
-            aria-label="Show next banner" className="rounded-full p-1.5 text-white hover:bg-white/15">
+            aria-label="Show next banner" className={`rounded-full p-1.5 ${imageLoaded ? 'text-white hover:bg-white/15' : 'text-brand hover:bg-brand/10'}`}>
             <ChevronRight className="h-5 w-5" />
           </button>
           <button type="button" onClick={() => setPaused((current) => !current)}
             aria-label={paused ? 'Play banner slideshow' : 'Pause banner slideshow'}
-            className="rounded-full p-1.5 text-white hover:bg-white/15">
+            className={`rounded-full p-1.5 ${imageLoaded ? 'text-white hover:bg-white/15' : 'text-brand hover:bg-brand/10'}`}>
             {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
           </button>
         </div>

@@ -22,6 +22,9 @@ type CartItem = {
   id: string;
   qty: number;
   unitPriceCents: number;
+  discountedUnitPriceCents: number;
+  discountPercent: number;
+  discountCents: number;
   compareAtCents: number | null;
   variantName: string;
   productName: string;
@@ -29,7 +32,7 @@ type CartItem = {
   image: string | null;
 };
 
-type Cart = { items: CartItem[]; subtotalCents: number };
+type Cart = { items: CartItem[]; subtotalCents: number; savingsCents: number };
 
 export default function CheckoutForm({ profile }: { profile: CheckoutProfile | null }) {
   const [loading, setLoading] = useState(false);
@@ -186,7 +189,7 @@ export default function CheckoutForm({ profile }: { profile: CheckoutProfile | n
       ) : !cart.items.length ? (
         <div className="mt-8 rounded-2xl border border-brand/10 bg-white p-8 text-center">
           <p className="text-stone-700">Your cart is empty.</p>
-          <Link href="/shop" className="mt-5 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Continue shopping</Link>
+          <Link href="/#shop" className="mt-5 inline-block rounded-full bg-brand px-6 py-3 font-semibold text-white">Continue shopping</Link>
         </div>
       ) : (
         <form onSubmit={submit} className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -248,9 +251,10 @@ export default function CheckoutForm({ profile }: { profile: CheckoutProfile | n
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{item.productName}</p>
                     <p className="text-xs text-brand-soft">{item.variantName} · Qty {item.qty}</p>
+                    {item.discountPercent > 0 && <p className="mt-1 text-xs font-semibold text-gold-light">{item.discountPercent}% multi-bottle discount · saved {rands(item.discountCents)}</p>}
                   </div>
                   <p className="shrink-0 text-right text-sm font-semibold">
-                    {rands(item.unitPriceCents * item.qty)}
+                    {rands(item.discountedUnitPriceCents * item.qty)}
                     {item.compareAtCents != null && <span className="ml-2 text-xs font-normal text-brand-soft line-through">{rands(item.compareAtCents * item.qty)}</span>}
                   </p>
                 </li>
@@ -277,6 +281,7 @@ export default function CheckoutForm({ profile }: { profile: CheckoutProfile | n
             </fieldset>
             <div className="mt-5 space-y-3 border-t border-white/15 pt-5 text-sm">
               <div className="flex justify-between"><span>Subtotal</span><strong>{rands(cart.subtotalCents)}</strong></div>
+              {cart.savingsCents > 0 && <div className="flex justify-between text-gold-light"><span>Multi-bottle savings</span><strong>−{rands(cart.savingsCents)}</strong></div>}
               <div className="flex justify-between gap-4"><span>Delivery</span><strong>{shippingCents === null ? 'Select province and vendor' : rands(shippingCents)}</strong></div>
               {shippingCents !== null && <div className="flex justify-between border-t border-white/15 pt-3 text-base"><span>Total</span><strong>{rands(cart.subtotalCents + shippingCents)}</strong></div>}
             </div>

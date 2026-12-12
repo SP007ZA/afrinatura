@@ -10,8 +10,9 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [cartCount, setCartCount] = useState<number | null>(null);
   const nav = [
-    { href: '/shop', label: 'Shop' },
+    { href: '/#shop', label: 'Shop' },
     { href: '/about', label: 'About' },
+    { href: '/bulk-orders', label: 'Bulk Orders' },
     { href: '/faq', label: 'FAQ' },
   ];
 
@@ -70,7 +71,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-brand/10 bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center" aria-label="Afrinatura home">
-          <Image src="/africanatura-logo.jpg" alt="Afrinatura" width={178} height={178} className="h-16 w-auto object-contain sm:h-20" priority />
+          <Image src="/images/afrinatura-logo.png" alt="Afrinatura" width={600} height={198} className="h-16 w-auto object-contain sm:h-20" priority />
         </Link>
         <nav className="hidden items-center gap-7 text-sm font-semibold md:flex">
           {nav.map((item) => (

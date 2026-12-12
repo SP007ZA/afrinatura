@@ -5,6 +5,7 @@ import { recordStaffActivity, requirePermission } from '@/lib/rbac';
 import { z } from 'zod';
 import { shippingVendorsSchema } from '@/lib/shipping';
 import { socialLinksSchema } from '@/lib/social-links';
+import { volumeDiscountsSchema } from '@/lib/volume-discounts';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +52,10 @@ export async function PUT(req: NextRequest) {
   if (parsed.data.socialLinks !== undefined) {
     const links = socialLinksSchema.safeParse(parsed.data.socialLinks);
     if (!links.success) return NextResponse.json({ error: links.error.issues[0]?.message ?? 'Invalid social media links' }, { status: 400 });
+  }
+  if (parsed.data.volumeDiscounts !== undefined) {
+    const discounts = volumeDiscountsSchema.safeParse(parsed.data.volumeDiscounts);
+    if (!discounts.success) return NextResponse.json({ error: discounts.error.issues[0]?.message ?? 'Invalid volume discounts' }, { status: 400 });
   }
 
   for (const [key, value] of Object.entries(parsed.data)) {

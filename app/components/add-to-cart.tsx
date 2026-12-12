@@ -4,13 +4,16 @@ import { useState } from 'react';
 import { Loader2, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { notifyCartUpdated } from '@/lib/client/cart-events';
 import { rands } from '@/lib/utils';
+import { getDiscountedUnitPriceCents, getVolumeDiscountPercent, type VolumeDiscountSettings } from '@/lib/volume-discounts';
 
-export function AddToCart({ variants }: { variants: { id: string; name: string; priceCents: number; compareAtCents: number | null; stockQty: number }[] }) {
+export function AddToCart({ variants, discountSettings }: { variants: { id: string; name: string; priceCents: number; compareAtCents: number | null; stockQty: number }[]; discountSettings: VolumeDiscountSettings }) {
   const [variantId, setVariantId] = useState(variants[0]?.id ?? '');
   const [qty, setQty] = useState(1);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const variant = variants.find((v) => v.id === variantId);
+  const discountPercent = getVolumeDiscountPercent(qty, discountSettings);
+  const discountedUnitPriceCents = variant ? getDiscountedUnitPriceCents(variant.priceCents, qty, discountSettings) : 0;
 
   async function add() {
     if (!variant) return;
@@ -56,12 +59,21 @@ export function AddToCart({ variants }: { variants: { id: string; name: string; 
           <div>
             <p className="text-sm font-semibold text-ink">Selected item total</p>
             <p className="mt-0.5 text-xs text-stone-600">
-              {qty} × {rands(variant.priceCents)} per item
+              {qty} × {rands(discountedUnitPriceCents)} per item
+              {discountPercent > 0 && <span className="ml-2 font-semibold text-brand">{discountPercent}% bulk discount applied</span>}
               {variant.compareAtCents != null && <span className="ml-2 line-through">{rands(variant.compareAtCents)}</span>}
             </p>
           </div>
-          <p className="text-lg font-bold tabular-nums text-brand">{rands(variant.priceCents * qty)}</p>
+          <p className="text-lg font-bold tabular-nums text-brand">{rands(discountedUnitPriceCents * qty)}</p>
         </div>
+      )}
+      {(discountSettings.twoBottlePercent > 0 || discountSettings.threeBottlePercent > 0) && (
+        <p className="text-xs text-stone-600">
+          Multi-bottle savings:
+          {discountSettings.twoBottlePercent > 0 && ` 2 bottles save ${discountSettings.twoBottlePercent}%`}
+          {discountSettings.twoBottlePercent > 0 && discountSettings.threeBottlePercent > 0 ? ';' : ''}
+          {discountSettings.threeBottlePercent > 0 && ` 3 or more save ${discountSettings.threeBottlePercent}%`}.
+        </p>
       )}
       <div className="grid grid-cols-[104px_1fr] gap-3">
         <div className="flex h-[52px] items-center justify-between rounded-xl border border-brand/20 bg-white px-2">
