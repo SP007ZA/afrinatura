@@ -300,10 +300,6 @@ export function ProductForm({ categories, initial }: Props) {
             <input type="radio" value="live" {...register('status')} /><span>Live</span>
           </label>
         </div>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" {...register('featured')} />
-          <span>Feature on home carousel</span>
-        </label>
       </section>
 
       <div className="flex justify-end gap-3">

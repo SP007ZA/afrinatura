@@ -169,9 +169,16 @@ export function UiContentEditor({ initial }: { initial: SiteUiSection[] }) {
                           className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm" />
                       </label>
                       <label className="block sm:col-span-2">
-                        <span className="mb-1 block text-xs font-medium text-stone-600">Page content</span>
+                        <span className="mb-1 block text-xs font-medium text-stone-600">
+                          {item.pageSlug === 'about' ? 'Page content (Markdown)' : 'Page content'}
+                        </span>
+                        {item.pageSlug === 'about' && (
+                          <span className="mb-2 block text-xs text-stone-500">
+                            Use ## for section headings, ### for smaller headings, - for list items, and **text** for bold.
+                          </span>
+                        )}
                         {item.pageSlug === 'faq' && <span className="mb-2 block text-xs text-stone-500">Put each question on the first line and its answer below. Separate entries with a blank line.</span>}
-                        <textarea rows={5} value={item.pageContent ?? ''}
+                        <textarea rows={item.pageSlug === 'about' ? 18 : 5} value={item.pageContent ?? ''}
                           onChange={(event) => updateItem(section.key, item.id, { pageContent: event.target.value })}
                           className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm leading-6" />
                       </label>

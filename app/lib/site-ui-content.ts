@@ -3,6 +3,52 @@ import { db } from '@/lib/db';
 import { siteUiContent } from '@/lib/db/schema';
 import type { EditableSitePage, SiteUiSection } from '@/lib/site-ui-types';
 
+export const DEFAULT_ABOUT_PAGE = {
+  title: 'Rooted in Wellness. Inspired by Nature.',
+  content: [
+    '## AfriNatura',
+    'At AfriNatura, we believe that better living begins with better choices. We are a premium natural wellness brand dedicated to bringing people closer to nature through quality products, thoughtfully selected ingredients and innovative wellness solutions.',
+    '',
+    'Our goal is to make natural wellness accessible, enjoyable and relevant to everyday life.',
+    '',
+    '## Our products',
+    'We offer a growing range of premium natural products, including:',
+    '',
+    '- Herbal Teas & Specialty Coffees',
+    '- Herbal Capsules & Natural Supplements',
+    '- Natural Skincare & Personal Care',
+    '- Herbs, Spices, Seeds & Organic Oils',
+    '- Natural Foods & Wellness Essentials',
+    '',
+    'Every product reflects our commitment to quality, thoughtful selection and purposeful living.',
+    '',
+    '## The AfriNatura premium experience',
+    'Beyond products, AfriNatura is committed to delivering an exceptional customer experience through quality-focused product selection, convenient online shopping, reliable customer service and innovative wellness solutions.',
+    '',
+    'We also provide business solutions, including bulk orders, wholesale supply, private-label services and product development, supporting retailers, distributors and entrepreneurs looking to build and grow within the natural wellness industry.',
+    '',
+    '## Our vision',
+    'To become a globally recognised and trusted natural wellness brand, inspiring healthier lifestyles through premium products, innovation and meaningful partnerships.',
+    '',
+    '## Our mission',
+    'To make quality natural wellness products accessible while empowering individuals, families and businesses with solutions that encourage better lifestyle choices and meaningful growth.',
+    '',
+    '## Our values',
+    '**Quality. Nature. Innovation. Trust. Excellence. Growth.** These principles guide everything we do, from product selection to customer relationships and business partnerships.',
+    '',
+    '## More than a brand. A way of living.',
+    "We believe wellness begins with simple choices that make a difference over time. Whether it's a cup of herbal tea, a natural wellness product or a more conscious lifestyle choice, every step matters.",
+    '',
+    '### Welcome to AfriNatura. Discover Nature. Experience Wellness.',
+    '**AfriNatura — Rooted in Wellness. Inspired by Nature.**',
+  ].join('\n'),
+};
+
+const LEGACY_ABOUT_PAGE = {
+  title: 'Rooted in Africa. Made for wellness.',
+  content: 'Afrinatura brings traditional botanical knowledge together with thoughtful modern formulation, creating natural supplements for everyday health and balance.\n\nWe select purposeful ingredients, favour clear information, and serve our community throughout South Africa with care.',
+};
+
 export const DEFAULT_SITE_UI_SECTIONS: SiteUiSection[] = [
   {
     key: 'our-story',
@@ -14,8 +60,8 @@ export const DEFAULT_SITE_UI_SECTIONS: SiteUiSection[] = [
         label: 'Our story',
         href: '/about',
         pageSlug: 'about',
-        pageTitle: 'Rooted in Africa. Made for wellness.',
-        pageContent: 'Afrinatura brings traditional botanical knowledge together with thoughtful modern formulation, creating natural supplements for everyday health and balance.\n\nWe select purposeful ingredients, favour clear information, and serve our community throughout South Africa with care.',
+        pageTitle: DEFAULT_ABOUT_PAGE.title,
+        pageContent: DEFAULT_ABOUT_PAGE.content,
         sortOrder: 0,
         visible: true,
       },
@@ -114,9 +160,15 @@ export async function getSiteUiSections(): Promise<SiteUiSection[]> {
   return DEFAULT_SITE_UI_SECTIONS
     .map((defaults) => {
       const row = saved.get(defaults.key);
-      return row
-        ? { key: defaults.key, title: row.title, sortOrder: row.sortOrder, items: row.items }
-        : defaults;
+      if (!row) return defaults;
+      const items = row.items.map((item) =>
+        item.pageSlug === 'about' &&
+        item.pageTitle === LEGACY_ABOUT_PAGE.title &&
+        item.pageContent === LEGACY_ABOUT_PAGE.content
+          ? { ...item, pageTitle: DEFAULT_ABOUT_PAGE.title, pageContent: DEFAULT_ABOUT_PAGE.content }
+          : item
+      );
+      return { key: defaults.key, title: row.title, sortOrder: row.sortOrder, items };
     })
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
