@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
-import { products, categories, productImages, productVariants } from '@/lib/db/schema';
+import {
+  products, categories, productCategories, productImages, productVariants,
+} from '@/lib/db/schema';
 import { ProductForm } from '@/components/admin/product-form';
 import { requirePagePermission } from '@/lib/rbac';
 
@@ -12,17 +14,26 @@ export default async function EditProductPage({ params }: { params: { id: string
   const [product] = await db.select().from(products).where(eq(products.id, params.id)).limit(1);
   if (!product) notFound();
 
-  const [cats, imgs, vars] = await Promise.all([
-    db.select({ id: categories.id, name: categories.name }).from(categories).orderBy(asc(categories.sortOrder)),
-    db.select().from(productImages).where(eq(productImages.productId, product.id)).orderBy(asc(productImages.sortOrder)),
-    db.select().from(productVariants).where(eq(productVariants.productId, product.id)).orderBy(asc(productVariants.sortOrder)),
+  const [cats, imgs, vars, linkedCategories] = await Promise.all([
+    db.select({ id: categories.id, name: categories.name })
+      .from(categories)
+      .orderBy(asc(categories.sortOrder)),
+    db.select().from(productImages)
+      .where(eq(productImages.productId, product.id))
+      .orderBy(asc(productImages.sortOrder)),
+    db.select().from(productVariants)
+      .where(eq(productVariants.productId, product.id))
+      .orderBy(asc(productVariants.sortOrder)),
+    db.select({ categoryId: productCategories.categoryId })
+      .from(productCategories)
+      .where(eq(productCategories.productId, product.id)),
   ]);
 
   const initial = {
     id: product.id,
     name: product.name,
     slug: product.slug,
-    categoryId: product.categoryId ?? '',
+    categoryIds: linkedCategories.map((c) => c.categoryId),
     shortDesc: product.shortDesc ?? '',
     longDesc: product.longDesc ?? '',
     ingredientsMd: product.ingredientsMd ?? '',
