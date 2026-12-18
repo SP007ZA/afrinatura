@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { db } from './index';
-import { categories, productImages, productVariants, products, users } from './schema';
+import { categories, productCategories, productImages, productVariants, products, users } from './schema';
 
 async function main() {
   console.log('Seeding…');
@@ -31,7 +31,7 @@ async function main() {
     const cat = cats.find((c) => c.slug === p.cat)!;
     const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const [prod] = await db.insert(products).values({
-      slug, name: p.name, categoryId: cat.id,
+      slug, name: p.name,
       shortDesc: p.short, longDesc: `${p.name} is a carefully blended herbal supplement made in South Africa.`,
       ingredientsMd: 'Moringa leaf, Rooibos, Sutherlandia, Turmeric.',
       directionsMd: 'Take 1–2 teaspoons daily in warm water.',
@@ -39,6 +39,10 @@ async function main() {
       status: 'live', featured: true,
     }).onConflictDoNothing().returning();
     if (!prod) continue;
+    await db.insert(productCategories).values({
+      productId: prod.id,
+      categoryId: cat.id,
+    }).onConflictDoNothing();
     await db.insert(productImages).values([
       { productId: prod.id, url: `/placeholder-product.svg`, alt: p.name, sortOrder: 0 },
     ]);
