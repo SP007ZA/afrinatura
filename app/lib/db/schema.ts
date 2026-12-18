@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, timestamp, integer, boolean, jsonb, index, primaryKey,
+  pgTable, uuid, text, timestamp, integer, boolean, jsonb, index, primaryKey, uniqueIndex
 } from 'drizzle-orm/pg-core';
 import type { SiteUiItem } from '@/lib/site-ui-types';
 import type { CustomerAddress } from '@/lib/customer-profile';
@@ -156,6 +156,7 @@ export const productImages = pgTable('product_images', {
 export const reviews = pgTable('reviews', {
   id: uuid('id').primaryKey().defaultRandom(),
   productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
   author: text('author').notNull(),
   email: text('email'),
   rating: integer('rating').notNull(),
@@ -165,7 +166,11 @@ export const reviews = pgTable('reviews', {
   adminReply: text('admin_reply'),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-}, (t) => ({ productIdx: index('reviews_product_idx').on(t.productId) }));
+}, (t) => ({
+  productIdx: index('reviews_product_idx').on(t.productId),
+  orderIdx: index('reviews_order_idx').on(t.orderId),
+  orderProductUnique: uniqueIndex('reviews_order_product_unique').on(t.orderId, t.productId),
+}));
 
 export const carts = pgTable('carts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -200,7 +205,8 @@ export const orders = pgTable('orders', {
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   paidAt: timestamp('paid_at', { withTimezone: true }),
-  shippedAt: timestamp('shipped_at', { withTimezone: true }),
+ shippedAt: timestamp('shipped_at', { withTimezone: true }),
+ reviewRequestedAt: timestamp('review_requested_at', { withTimezone: true }),
 }, (t) => ({ statusIdx: index('orders_status_idx').on(t.status) }));
 
 export const orderItems = pgTable('order_items', {

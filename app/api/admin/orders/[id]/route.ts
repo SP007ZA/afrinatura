@@ -5,7 +5,7 @@ import { db } from '@/lib/db';
 import { orders, orderItems } from '@/lib/db/schema';
 import { ORDER_STATUSES } from '@/lib/order-status';
 import { markOrderPaid } from '@/lib/mark-order-paid';
-import { sendOrderStatusUpdate, sendPaymentReceived } from '@/lib/email';
+import { sendOrderStatusUpdate, sendPaymentReceived, sendReviewRequest } from '@/lib/email';
 import { publishAdminUpdate, publishOrderUpdate } from '@/lib/admin-realtime';
 import { recordStaffActivity, requirePermission } from '@/lib/rbac';
 
@@ -61,6 +61,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const trackingChanged = parsed.data.courierTracking !== undefined
     && parsed.data.courierTracking !== current.courierTracking;
   const resultingStatus = parsed.data.status ?? current.status;
+  const deliveringNow = statusChanged && parsed.data.status === 'delivered' && !current.reviewRequestedAt;
   const protectedOrderPermission = parsed.data.status === 'cancelled'
     ? 'orders.cancel'
     : parsed.data.status === 'paid' ? 'orders.approve' : null;
@@ -117,18 +118,37 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if ((statusChanged && !processingPayment) || trackingChanged) {
       await publishOrderUpdate(current.id);
     }
-    if (statusChanged && !processingPayment && current.userId === null && parsed.data.status) {
-      try {
-        await sendOrderStatusUpdate(
-          current.email,
-          current.orderNumber,
-          parsed.data.status,
-          parsed.data.courierTracking ?? current.courierTracking,
-        );
-      } catch (error) {
-        console.error('Unable to send guest order status email', error);
-      }
-    }
+if (statusChanged && !processingPayment && parsed.data.status) {
+  try {
+    await sendOrderStatusUpdate(
+      current.email,
+      current.orderNumber,
+      parsed.data.status,
+      parsed.data.courierTracking ?? current.courierTracking,
+    );
+  } catch (error) {
+    console.error('Unable to send order status email', error);
+  }
+}
+
+    if (deliveringNow) {
+  try {
+    const items = await db
+      .select({ productName: orderItems.productName, variantName: orderItems.variantName })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, current.id));
+    await sendReviewRequest(current.email, {
+      name: current.customerName,
+      orderNumber: current.orderNumber,
+      items,
+    }, { delayMinutes: 10 });
+    await db.update(orders)
+      .set({ reviewRequestedAt: new Date() })
+      .where(eq(orders.id, current.id));
+  } catch (error) {
+    console.error('Unable to schedule review request email', error);
+  }
+}
   }
   return NextResponse.json({ ok: true });
 }

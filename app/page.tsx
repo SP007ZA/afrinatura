@@ -2,11 +2,16 @@ import { NewsletterForm } from '@/components/newsletter-form';
 import { HeroMediaBanner } from '@/components/hero-media-banner';
 import { getHeroBanners } from '@/lib/queries/hero-banners';
 import { ShopCatalog } from '@/components/shop-catalog';
+import { ReviewsCarousel } from '@/components/reviews-carousel';
+import { listApprovedReviews } from '@/lib/queries/reviews';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage({ searchParams }: { searchParams: { category?: string; q?: string } }) {
-  const banners = await getHeroBanners();
+  const [banners, reviews] = await Promise.all([
+    getHeroBanners(),
+    listApprovedReviews(12),
+  ]);
 
   return (
     <>
@@ -34,6 +39,8 @@ export default async function HomePage({ searchParams }: { searchParams: { categ
           </p>
         </div>
       </section>
+
+      <ReviewsCarousel reviews={reviews} />
 
       <section className="bg-white text-ink">
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 md:flex md:items-center md:justify-between">

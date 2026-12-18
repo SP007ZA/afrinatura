@@ -19,11 +19,12 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
   if (current !== 'all') conds.push(eq(reviews.status, current as any));
   conds.push(archived ? isNotNull(reviews.archivedAt) : isNull(reviews.archivedAt));
 
-  const rows = await db
+    const rows = await db
     .select({
       id: reviews.id, author: reviews.author, rating: reviews.rating,
       title: reviews.title, body: reviews.body, status: reviews.status,
       archivedAt: reviews.archivedAt, createdAt: reviews.createdAt,
+      orderId: reviews.orderId,
       productName: products.name, productSlug: products.slug,
     })
     .from(reviews)
@@ -81,10 +82,18 @@ export default async function AdminReviewsPage({ searchParams }: { searchParams:
                   {r.title && <span className="text-stone-500">· {r.title}</span>}
                 </div>
                 <p className="text-sm text-stone-700">{r.body}</p>
-                <p className="mt-2 text-xs text-stone-500">
+                               <p className="mt-2 text-xs text-stone-500">
                   On <Link href={`/product/${r.productSlug}`} className="text-emerald-800 hover:underline">{r.productName ?? 'deleted product'}</Link>
                   {' · '}{new Date(r.createdAt).toLocaleDateString('en-ZA')}
                   {' · '}<span className="font-medium">{r.status}</span>
+                  {r.orderId && (
+                    <>
+                      {' · '}
+                      <Link href={`/admin/orders/${r.orderId}`} className="text-emerald-800 hover:underline">
+                        From order
+                      </Link>
+                    </>
+                  )}
                 </p>
               </div>
               <ReviewActions reviewId={r.id} status={r.status} archived={Boolean(r.archivedAt)} />

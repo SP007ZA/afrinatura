@@ -9,6 +9,7 @@ import OrderAdminPaid, { type OrderAdminPaidProps } from '@/emails/order-admin-p
 import EnquiryNotification, {
   type EnquiryNotificationProps,
 } from '@/emails/enquiry-notification';
+import ReviewRequest, { type ReviewRequestProps } from '@/emails/review-request';
 
 import EnquiryAutoReply, {
   type EnquiryAutoReplyProps,
@@ -31,15 +32,20 @@ type SendOptions = {
   react: ReactElement;
   from?: string;
   replyTo?: string;
+  scheduledAt?: Date | string;
 };
 
-async function sendEmail({ from, to, replyTo, subject, react }: SendOptions) {
+async function sendEmail({ from, to, replyTo, subject, react, scheduledAt }: SendOptions) {
+  const scheduledAtIso = scheduledAt instanceof Date ? scheduledAt.toISOString() : scheduledAt;
+
+
   const { error } = await getResend().emails.send({
     from: from ?? FROM,
     to,
     replyTo,
     subject,
     react,
+    ...(scheduledAtIso ? { scheduledAt: scheduledAtIso } : {}),
   });
   if (error) throw new Error(`Unable to send email: ${error.message}`);
 }
@@ -124,5 +130,29 @@ export async function sendEmailVerification(to: string, input: EmailVerifyProps)
     to,
     subject: 'Confirm your email address — Afrinatura',
     react: EmailVerify(input),
+  });
+}
+
+export async function sendReviewRequest(
+  to: string,
+  input: { name: string; orderNumber: string; items: ReviewRequestProps['items'] },
+  opts: { delayMinutes?: number } = {},
+) {
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, '');
+  if (!site) throw new Error('NEXT_PUBLIC_SITE_URL is required to send review requests');
+  const reviewUrl = `${site}/review/${encodeURIComponent(input.orderNumber)}`;
+  const scheduledAt = opts.delayMinutes && opts.delayMinutes > 0
+    ? new Date(Date.now() + opts.delayMinutes * 60_000)
+    : undefined;
+  await sendEmail({
+    to,
+    subject: `How was your order ${input.orderNumber}?`,
+    react: ReviewRequest({
+      name: input.name,
+      orderNumber: input.orderNumber,
+      reviewUrl,
+      items: input.items,
+    }),
+    scheduledAt,
   });
 }
