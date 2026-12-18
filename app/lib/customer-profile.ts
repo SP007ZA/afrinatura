@@ -6,7 +6,7 @@ export const customerAddressSchema = z.object({
   line2: z.string().optional(),
   suburb: z.string().trim().min(1, 'Enter your suburb'),
   city: z.string().trim().min(1, 'Enter your city or town'),
-  province: z.enum(SA_PROVINCES, { errorMap: () => ({ message: 'Select a South African province' }) }),
+  province: z.enum(SA_PROVINCES, { message: 'Select a South African province' }),
   postalCode: z.string().trim().min(1, 'Enter your postal code'),
 }).strict();
 
