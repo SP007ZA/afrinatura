@@ -15,7 +15,7 @@ export const productImageUrlSchema = z.string().refine((value) => {
 export const productPayloadSchema = z.object({
   name: z.string().trim().min(2),
   slug: z.string().min(2).regex(/^[a-z0-9-]+$/),
-  categoryId: z.string().uuid().nullable().optional(),
+  categoryIds: z.array(z.string().uuid()).default([]),
   shortDesc: z.string().nullable().optional(),
   longDesc: z.string().nullable().optional(),
   ingredientsMd: z.string().nullable().optional(),

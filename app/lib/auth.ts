@@ -46,7 +46,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }).onConflictDoNothing();
         [accountUser] = await db.select().from(users).where(eq(users.email, email)).limit(1);
       }
-      if (!accountUser) throw new Error('Unable to create the Google customer account');
+            if (!accountUser) throw new Error('Unable to create the Google customer account');
+
+     if (!accountUser.emailVerified) {
+       await db
+         .update(users)
+        .set({ emailVerified: new Date() })
+        .where(eq(users.id, accountUser.id));
+     }
 
       user.id = accountUser.id;
       Object.assign(user, { role: accountUser.role });

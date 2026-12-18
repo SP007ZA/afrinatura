@@ -60,9 +60,6 @@ export default function LoginPage({ searchParams }: { searchParams: { next?: str
         <p className="mt-3 text-center text-sm text-stone-600">
           Just checking out? <Link href="/checkout" className="font-bold text-brand">Continue as a guest</Link>
         </p>
-        <p className="mt-3 text-center text-sm text-stone-600">
-          Staff member? <Link href="/staff/register" className="font-bold text-brand">Request staff access</Link>
-        </p>
       </div>
     </div>
   );

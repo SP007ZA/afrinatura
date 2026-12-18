@@ -1,6 +1,22 @@
 import { Resend } from 'resend';
+import type { ReactElement } from 'react';
 import type { OrderStatus } from '@/lib/order-status';
+import EmailVerify, { type EmailVerifyProps } from '@/emails/email-verify';
+import PaymentReceived from '@/emails/payment-received';
+import OrderStatusUpdate from '@/emails/order-status-update';
+import OrderAdminNew, { type OrderAdminNewProps } from '@/emails/order-admin-new';
+import OrderAdminPaid, { type OrderAdminPaidProps } from '@/emails/order-admin-paid';
+import EnquiryNotification, {
+  type EnquiryNotificationProps,
+} from '@/emails/enquiry-notification';
+
+import EnquiryAutoReply, {
+  type EnquiryAutoReplyProps,
+} from '@/emails/enquiry-auto-reply';
+import OrderConfirmation, { type OrderConfirmationProps } from '@/emails/order-confirmation';
 const FROM = process.env.EMAIL_FROM ?? 'Afrinatura <info@afrinatura.co.za>';
+export const ENQUIRY_TO = process.env.ENQUIRY_TO_EMAIL ?? 'info@afrinatura.co.za';
+export const ORDERS_TO = process.env.ORDERS_TO_EMAIL ?? 'orders@afrinatura.co.za';
 
 function getResend() {
   if (!process.env.RESEND_API_KEY) {
@@ -9,40 +25,46 @@ function getResend() {
   return new Resend(process.env.RESEND_API_KEY);
 }
 
-async function sendEmail(email: string, subject: string, html: string) {
+type SendOptions = {
+  to: string | string[];
+  subject: string;
+  react: ReactElement;
+  from?: string;
+  replyTo?: string;
+};
+
+async function sendEmail({ from, to, replyTo, subject, react }: SendOptions) {
   const { error } = await getResend().emails.send({
-    from: FROM,
-    to: email,
+    from: from ?? FROM,
+    to,
+    replyTo,
     subject,
-    html,
+    react,
   });
   if (error) throw new Error(`Unable to send email: ${error.message}`);
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]!);
+export async function sendOrderConfirmation(
+  email: string,
+  input: OrderConfirmationProps,
+) {
+  await sendEmail({
+    to: email,
+    subject: `Order ${input.orderNumber} received — Afrinatura`,
+    react: OrderConfirmation(input),
+  });
 }
 
-export async function sendOrderConfirmation(email: string, orderNumber: string, totalCents: number) {
-  await sendEmail(
-    email,
-    `Order ${orderNumber} received — Afrinatura`,
-    `<h2>Thank you for your order</h2><p>Your order <b>${orderNumber}</b> is awaiting payment confirmation.</p><p>Total: <b>R${(totalCents / 100).toFixed(2)}</b></p>`,
-  );
-}
-
-export async function sendPaymentReceived(email: string, orderNumber: string) {
-  await sendEmail(
-    email,
-    `Payment received — ${orderNumber}`,
-    `<h2>Payment confirmed</h2><p>We're packing order <b>${orderNumber}</b> now and will send your shipping tracking details shortly.</p>`,
-  );
+export async function sendPaymentReceived(
+  email: string,
+  orderNumber: string,
+  customerName?: string,
+) {
+  await sendEmail({
+    to: email,
+    subject: `Payment received — ${orderNumber}`,
+    react: PaymentReceived({ orderNumber, customerName }),
+  });
 }
 
 export async function sendOrderStatusUpdate(
@@ -50,13 +72,57 @@ export async function sendOrderStatusUpdate(
   orderNumber: string,
   status: OrderStatus,
   courierTracking: string | null,
+  customerName?: string,
 ) {
-  const tracking = courierTracking
-    ? `<p>Courier tracking number: <b>${escapeHtml(courierTracking)}</b></p>`
-    : '';
-  await sendEmail(
-    email,
-    `Order ${orderNumber} status: ${status} — Afrinatura`,
-    `<h2>Your order status has changed</h2><p>Order <b>${orderNumber}</b> is now <b>${status}</b>.</p>${tracking}`,
-  );
+  await sendEmail({
+    to: email,
+    subject: `Order ${orderNumber} status: ${status} — Afrinatura`,
+    react: OrderStatusUpdate({ orderNumber, status, courierTracking, customerName }),
+  });
+}
+
+export async function sendEnquiryNotification(input: EnquiryNotificationProps) {
+  await sendEmail({
+    to: ENQUIRY_TO,
+    replyTo: input.email,
+    subject: `New enquiry${input.subject ? `: ${input.subject}` : ''}`,
+    react: EnquiryNotification(input),
+  });
+}
+
+export async function sendEnquiryAutoReply(
+  to: string,
+  input: EnquiryAutoReplyProps,
+) {
+  await sendEmail({
+    to,
+    subject: 'Thanks for contacting Afrinatura',
+    react: EnquiryAutoReply(input),
+  });
+}
+
+export async function sendOrderAdminNew(input: OrderAdminNewProps) {
+  await sendEmail({
+    to: ORDERS_TO,
+    replyTo: input.email,
+    subject: `New order ${input.orderNumber} — awaiting payment`,
+    react: OrderAdminNew(input),
+  });
+}
+
+export async function sendOrderAdminPaid(input: OrderAdminPaidProps) {
+  await sendEmail({
+    to: ORDERS_TO,
+    replyTo: input.email,
+    subject: `Payment received — ${input.orderNumber}`,
+    react: OrderAdminPaid(input),
+  });
+}
+
+export async function sendEmailVerification(to: string, input: EmailVerifyProps) {
+  await sendEmail({
+    to,
+    subject: 'Confirm your email address — Afrinatura',
+    react: EmailVerify(input),
+  });
 }

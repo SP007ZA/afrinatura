@@ -5,8 +5,13 @@ import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import { CART_UPDATED_EVENT } from '@/lib/client/cart-events';
+import { SignOutButton } from './sign-out-button';
 
-export function SiteHeader() {
+export type HeaderSession = {
+  user?: { name?: string | null; email?: string | null };
+} | null;
+
+export function SiteHeader({ session }: { session: HeaderSession }) {
   const [open, setOpen] = useState(false);
   const [cartCount, setCartCount] = useState<number | null>(null);
   const nav = [
@@ -15,6 +20,8 @@ export function SiteHeader() {
     { href: '/bulk-orders', label: 'Bulk Orders' },
     { href: '/faq', label: 'FAQ' },
   ];
+
+  const isSignedIn = Boolean(session?.user);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +84,14 @@ export function SiteHeader() {
           {nav.map((item) => (
             <Link key={item.href} href={item.href} className="text-ink transition hover:text-brand">{item.label}</Link>
           ))}
+          {isSignedIn ? (
+            <>
+              <Link href="/account" className="text-ink transition hover:text-brand">Account</Link>
+              <SignOutButton />
+            </>
+          ) : (
+            <Link href="/login" className="text-ink transition hover:text-brand">Sign in</Link>
+          )}
           <Link href="/cart" aria-label={cartLabel} className="inline-flex h-10 items-center gap-2 rounded-full bg-brand px-5 text-white transition hover:bg-brand-dark">
             {cartContents()}
           </Link>
@@ -89,6 +104,16 @@ export function SiteHeader() {
         <nav className="border-t border-brand/10 bg-background px-4 py-4 md:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {nav.map((item) => <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 font-semibold hover:bg-brand-soft">{item.label}</Link>)}
+            {isSignedIn ? (
+              <>
+                <Link href="/account" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 font-semibold hover:bg-brand-soft">Account</Link>
+                <div className="rounded-lg px-3 py-3 hover:bg-brand-soft">
+                  <SignOutButton className="text-base" />
+                </div>
+              </>
+            ) : (
+              <Link href="/login" onClick={() => setOpen(false)} className="rounded-lg px-3 py-3 font-semibold hover:bg-brand-soft">Sign in</Link>
+            )}
             <Link href="/cart" aria-label={cartLabel} onClick={() => setOpen(false)} className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 font-semibold text-white">{cartContents()}</Link>
           </div>
         </nav>

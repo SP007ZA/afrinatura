@@ -7,6 +7,7 @@ import { WhatsAppButton } from '@/components/whatsapp-button';
 import { SiteChrome } from '@/components/site-chrome';
 import { AuthSessionSync } from '@/components/auth-session-sync';
 import { Nunito, Open_Sans } from 'next/font/google';
+import { auth } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,13 +19,15 @@ export const metadata: Metadata = {
   description: "Africa's natural wellness, delivered. Herbal supplements for women's wellness, men's health and general wellbeing.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+
+  const session = await auth();
   return (
     <html lang="en">
       <body className={`${openSans.variable} ${nunito.variable} min-h-screen flex flex-col bg-background font-sans text-ink antialiased`}>
         <AuthSessionSync />
         <SiteChrome
-          header={<SiteHeader />}
+          header={<SiteHeader session={session} />} 
           footer={<SiteFooter />}
           floatingAction={<WhatsAppButton />}
         >

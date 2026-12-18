@@ -9,10 +9,10 @@ import { shippingFor } from '@/lib/shipping';
 import { customerAddressSchema } from '@/lib/customer-profile';
 import { getShippingSettings } from '@/lib/queries/shipping';
 import { buildPayfastForm } from '@/lib/payfast';
-import { sendOrderConfirmation } from '@/lib/email';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { publishAdminUpdate } from '@/lib/admin-realtime';
+import { sendOrderConfirmation, sendOrderAdminNew } from '@/lib/email';
 
 const schema = z.object({
   customerName: z.string().trim().min(2, 'Enter your full name'),
@@ -130,7 +130,53 @@ export async function POST(req: NextRequest) {
   await publishAdminUpdate();
 
   try {
-    await sendOrderConfirmation(customerEmail, orderNumber, total);
+   
+   const placedAt = new Date().toLocaleString('en-ZA', {
+    timeZone: 'Africa/Johannesburg',
+  });
+  const orderItemsForEmail = cart.items.map((it) => ({
+    productName: it.productName,
+    variantName: it.variantName,
+    imageUrl: it.image,
+    qty: it.qty,
+    unitPriceCents: it.discountedUnitPriceCents,
+    lineTotalCents: it.discountedUnitPriceCents * it.qty,
+  }));
+  const shippingAddressForEmail = {
+    ...parsed.data.address,
+    shippingVendorName: shippingVendor.name,
+  };
+
+  const emailResults = await Promise.allSettled([
+    sendOrderConfirmation(customerEmail, {
+      orderNumber,
+      customerName: parsed.data.customerName,
+      items: orderItemsForEmail,
+      subtotalCents: subtotal,
+      shippingCents: shipping,
+      totalCents: total,
+      shippingAddress: shippingAddressForEmail,
+      placedAt,
+    }),
+    sendOrderAdminNew({
+      orderNumber,
+      customerName: parsed.data.customerName,
+      email: customerEmail,
+      phone: parsed.data.phone,
+      items: orderItemsForEmail,
+      subtotalCents: subtotal,
+      shippingCents: shipping,
+      totalCents: total,
+      shippingAddress: shippingAddressForEmail,
+      notes: parsed.data.notes ?? null,
+      placedAt,
+    }),
+  ]);
+  for (const result of emailResults) {
+    if (result.status === 'rejected') {
+      console.error('Unable to send order email', result.reason);
+    }
+  }
   } catch (error) {
     console.error('Unable to send pending order email', error);
   }

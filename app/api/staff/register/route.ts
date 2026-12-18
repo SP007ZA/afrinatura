@@ -7,6 +7,11 @@ import { auth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { approvalRequests, staffActivityLogs, staffUsers, users } from '@/lib/db/schema';
 import { isBootstrapAvailable } from '@/lib/rbac';
+import {
+  buildVerifyUrl,
+  issueEmailVerificationToken,
+} from '@/lib/email-verification';
+import { sendEmailVerification } from '@/lib/email';
 
 const signupSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -16,13 +21,22 @@ const signupSchema = z.object({
 
 async function createStaffRequest(userId: string, name: string | null, email: string) {
   if (email.toLowerCase() === 'maphanga1sp@gmail.com' && await isBootstrapAvailable()) {
-    return NextResponse.json({ error: 'This email is reserved for the protected Super Admin setup.' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'This email is reserved for the protected Super Admin setup.' },
+      { status: 403 },
+    );
   }
-  const [existing] = await db.select({ status: staffUsers.status }).from(staffUsers)
-    .where(eq(staffUsers.userId, userId)).limit(1);
+  const [existing] = await db
+    .select({ status: staffUsers.status })
+    .from(staffUsers)
+    .where(eq(staffUsers.userId, userId))
+    .limit(1);
 
   if (existing?.status === 'active') {
-    return NextResponse.json({ error: 'This account already has active staff access.' }, { status: 409 });
+    return NextResponse.json(
+      { error: 'This account already has active staff access.' },
+      { status: 409 },
+    );
   }
   if (existing?.status === 'pending') {
     return NextResponse.json({ pending: true });
@@ -35,7 +49,9 @@ async function createStaffRequest(userId: string, name: string | null, email: st
   const createdAt = new Date();
   const statements = existing
     ? [
-        db.update(staffUsers).set({ status: 'pending', approvedBy: null, approvedAt: null }).where(eq(staffUsers.userId, userId)),
+        db.update(staffUsers)
+          .set({ status: 'pending', approvedBy: null, approvedAt: null })
+          .where(eq(staffUsers.userId, userId)),
         db.insert(approvalRequests).values({
           id: requestId,
           requestedBy: userId,
@@ -85,19 +101,29 @@ export async function POST(request: NextRequest) {
 
   const parsed = signupSchema.safeParse(await request.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Enter your name, a valid email, and a password of at least 12 characters.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Enter your name, a valid email, and a password of at least 12 characters.' },
+      { status: 400 },
+    );
   }
 
   const email = parsed.data.email.toLowerCase();
   if (email === 'maphanga1sp@gmail.com') {
-    return NextResponse.json({ error: 'This email is reserved for the protected Super Admin setup.' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'This email is reserved for the protected Super Admin setup.' },
+      { status: 403 },
+    );
   }
-  const [existingUser] = await db.select({ id: users.id }).from(users)
-    .where(eq(users.email, email)).limit(1);
+  const [existingUser] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
   if (existingUser) {
-    return NextResponse.json({
-      error: 'An account already uses this email. Sign in first, then submit a staff access request.',
-    }, { status: 409 });
+    return NextResponse.json(
+      { error: 'An account already uses this email. Sign in first, then submit a staff access request.' },
+      { status: 409 },
+    );
   }
 
   const userId = randomUUID();
@@ -127,5 +153,19 @@ export async function POST(request: NextRequest) {
       entityId: userId,
     }),
   ]);
-  return NextResponse.json({ pending: true });
+
+  let verificationSent = false;
+  try {
+    const { token, expiresAt } = await issueEmailVerificationToken(userId);
+    await sendEmailVerification(email, {
+      name: parsed.data.name,
+      verifyUrl: buildVerifyUrl(token),
+      expiresAt: expiresAt.toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' }),
+    });
+    verificationSent = true;
+  } catch (error) {
+    console.error('[staff/register] Failed to send verification email', error);
+  }
+
+  return NextResponse.json({ pending: true, verificationSent });
 }

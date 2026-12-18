@@ -30,7 +30,7 @@ const variantSchema = z.object({
 const formSchema = z.object({
   name: z.string().min(2, 'Name required'),
   slug: z.string().min(2, 'Slug required').regex(/^[a-z0-9-]+$/, 'Lowercase letters, numbers, hyphens'),
-  categoryId: z.string().optional(),
+  categoryIds: z.array(z.string().uuid()).default([]),
   shortDesc: z.string().optional(),
   longDesc: z.string().optional(),
   ingredientsMd: z.string().optional(),
@@ -68,7 +68,7 @@ export function ProductForm({ categories, initial }: Props) {
       defaultValues: {
         name: initial?.name ?? '',
         slug: initial?.slug ?? '',
-        categoryId: initial?.categoryId ?? '',
+        categoryIds: initial?.categoryIds ?? [],
         shortDesc: initial?.shortDesc ?? '',
         longDesc: initial?.longDesc ?? '',
         ingredientsMd: initial?.ingredientsMd ?? '',
@@ -122,7 +122,7 @@ export function ProductForm({ categories, initial }: Props) {
       const payload = {
         name: values.name,
         slug: values.slug,
-        categoryId: values.categoryId || null,
+        categoryIds: Array.from(new Set(values.categoryIds ?? [])),
         shortDesc: values.shortDesc || null,
         longDesc: values.longDesc || null,
         ingredientsMd: values.ingredientsMd || null,
@@ -186,18 +186,30 @@ export function ProductForm({ categories, initial }: Props) {
         </div>
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label className="block text-sm font-medium text-ink">Category</label>
+            <label className="block text-sm font-medium text-ink">Categories</label>
             <button type="button" onClick={() => void refreshCategories()} disabled={loadingCategories}
               className="text-xs font-medium text-brand hover:underline disabled:opacity-50">
               {loadingCategories ? 'Refreshing…' : 'Refresh categories'}
             </button>
           </div>
-          <select {...register('categoryId')}
-            className="w-full rounded-md border border-brand/20 px-3 py-2 bg-white">
-            <option value="">— None —</option>
-            {categoryOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          {categoryError && <p role="alert" className="mt-1 text-xs text-amber-700">{categoryError}. Showing the categories already loaded.</p>}
+          {categoryOptions.length === 0 ? (
+            <p className="text-sm text-stone-500">No categories yet — add one from the Categories admin page first.</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 rounded-md border border-brand/20 bg-white p-3 sm:grid-cols-3">
+              {categoryOptions.map((c) => (
+                <label key={c.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" value={c.id} {...register('categoryIds')} />
+                  <span>{c.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <p className="mt-1 text-xs text-stone-500">
+            Tick all that apply. A product with no categories is still visible in the &ldquo;All&rdquo; view.
+          </p>
+          {categoryError && (
+            <p role="alert" className="mt-1 text-xs text-amber-700">{categoryError}. Showing the categories already loaded.</p>
+          )}
         </div>
         <div>
           <label className="block text-sm font-medium text-ink mb-1">Short description / special offer</label>

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { orders } from '@/lib/db/schema';
 import { verifyPayfastITN } from '@/lib/payfast';
-import { sendPaymentReceived } from '@/lib/email';
+import { sendPaymentReceived, sendOrderAdminPaid } from '@/lib/email';
 import { markOrderPaid } from '@/lib/mark-order-paid';
 
 export async function POST(req: NextRequest) {
@@ -30,7 +30,25 @@ export async function POST(req: NextRequest) {
     const processed = await markOrderPaid(order.id, data.pf_payment_id ?? null);
     if (!processed) return new NextResponse('OK');
     try {
-      await sendPaymentReceived(order.email, orderNumber);
+          const paidAt = new Date().toLocaleString('en-ZA', {
+      timeZone: 'Africa/Johannesburg',
+    });
+    const emailResults = await Promise.allSettled([
+      sendPaymentReceived(order.email, orderNumber, order.customerName),
+      sendOrderAdminPaid({
+        orderNumber,
+        customerName: order.customerName,
+        email: order.email,
+        totalCents: order.totalCents,
+        paidAt,
+        payfastRef: data.pf_payment_id ?? null,
+      }),
+    ]);
+    for (const result of emailResults) {
+      if (result.status === 'rejected') {
+        console.error('Unable to send payment email', result.reason);
+      }
+    }
     } catch (error) {
       console.error('Unable to send payment confirmation email', error);
     }

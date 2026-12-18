@@ -70,7 +70,16 @@ export async function ShopCatalog({ initialCategory, initialQuery }: ShopCatalog
                 )}
               </div>
               <div className="flex flex-1 flex-col p-3 sm:p-5">
-                <p className="text-xs font-bold uppercase tracking-wide text-gold-dark">{product.categoryName}</p>
+                {product.categories.length > 0 && (
+                  <p className="text-xs font-bold uppercase tracking-wide text-gold-dark">
+                    {product.categories[0].name}
+                    {product.categories.length > 1 && (
+                      <span className="ml-1 font-normal text-stone-400">
+                        +{product.categories.length - 1}
+                      </span>
+                    )}
+                  </p>
+                )}
                 <h3 className="mt-1 font-serif text-base text-brand sm:text-xl">{product.name}</h3>
                 <p className="mt-auto pt-3 text-sm font-bold text-ink">
                   From {rands(product.priceFromCents)}

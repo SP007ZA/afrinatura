@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { Plus, Pencil } from 'lucide-react';
 import { db } from '@/lib/db';
-import { products, categories, productImages, productVariants } from '@/lib/db/schema';
+import { products, categories, productCategories, productImages, productVariants } from '@/lib/db/schema';
 import { Card } from '@/components/ui/card';
 import { DeleteButton } from '@/components/admin/delete-button';
 import { getProductImageSrc } from '@/lib/product-image';
@@ -16,28 +16,36 @@ export default async function AdminProductsPage() {
   const rows = await db.select({
     id: products.id, name: products.name, slug: products.slug,
     status: products.status, featured: products.featured,
-    categoryName: categories.name,
     createdAt: products.createdAt,
   })
     .from(products)
-    .leftJoin(categories, eq(products.categoryId, categories.id))
     .orderBy(desc(products.createdAt));
 
   const ids = rows.map((r) => r.id);
-  const [imgs, vars] = ids.length
+  const [imgs, vars, cats] = ids.length
     ? await Promise.all([
         db.select().from(productImages).where(inArray(productImages.productId, ids)),
         db.select().from(productVariants).where(inArray(productVariants.productId, ids)),
+        db.select({
+          productId: productCategories.productId,
+          id: categories.id,
+          name: categories.name,
+        })
+          .from(productCategories)
+          .innerJoin(categories, eq(categories.id, productCategories.categoryId))
+          .where(inArray(productCategories.productId, ids)),
       ])
-    : [[], []];
+    : [[], [], []];
 
   const enriched = rows.map((r) => {
     const myImgs = imgs.filter((i) => i.productId === r.id).sort((a, b) => a.sortOrder - b.sortOrder);
     const myVars = vars.filter((v) => v.productId === r.id);
+    const myCats = cats.filter((c) => c.productId === r.id);
     const prices = myVars.map((v) => v.priceCents);
     const stock = myVars.reduce((s, v) => s + v.stockQty, 0);
     return {
       ...r,
+      categories: myCats.map(({ id, name }) => ({ id, name })),
       image: myImgs[0]?.url ?? null,
       priceMin: prices.length ? Math.min(...prices) : 0,
       priceMax: prices.length ? Math.max(...prices) : 0,
@@ -63,7 +71,7 @@ export default async function AdminProductsPage() {
           <thead className="bg-stone-50 text-stone-500">
             <tr>
               <th className="text-left px-5 py-3">Product</th>
-              <th className="text-left px-5 py-3">Category</th>
+              <th className="text-left px-5 py-3">Categories</th>
               <th className="text-right px-5 py-3">Price</th>
               <th className="text-right px-5 py-3">Stock</th>
               <th className="text-left px-5 py-3">Status</th>
@@ -87,7 +95,22 @@ export default async function AdminProductsPage() {
                     </div>
                   </div>
                 </td>
-                <td className="px-5 py-3 text-stone-700">{p.categoryName ?? '—'}</td>
+                <td className="px-5 py-3">
+                  {p.categories.length > 0 ? (
+                    <div className="flex flex-wrap gap-1">
+                      {p.categories.map((c) => (
+                        <span
+                          key={c.id}
+                          className="inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700"
+                        >
+                          {c.name}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-stone-400">—</span>
+                  )}
+                </td>
                 <td className="px-5 py-3 text-right tabular-nums">
                   {p.priceMin === 0 ? '—' : (
                     p.priceMin === p.priceMax

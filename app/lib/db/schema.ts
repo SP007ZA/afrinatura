@@ -7,6 +7,7 @@ import type { CustomerAddress } from '@/lib/customer-profile';
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(),
+  emailVerified: timestamp('email_verified', { withTimezone: true }),
   name: text('name'),
   phone: text('phone'),
   passwordHash: text('password_hash'),
@@ -14,6 +15,19 @@ export const users = pgTable('users', {
   role: text('role', { enum: ['admin', 'customer', 'superadmin'] }).notNull().default('customer'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const authTokens = pgTable('auth_tokens', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  purpose: text('purpose', { enum: ['email_verify'] }).notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  userIdx: index('auth_tokens_user_idx').on(t.userId),
+  expiresIdx: index('auth_tokens_expires_idx').on(t.expiresAt),
+}));
 
 export const roles = pgTable('roles', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -95,7 +109,6 @@ export const products = pgTable('products', {
   id: uuid('id').primaryKey().defaultRandom(),
   slug: text('slug').notNull().unique(),
   name: text('name').notNull(),
-  categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
   shortDesc: text('short_desc'),
   longDesc: text('long_desc'),
   ingredientsMd: text('ingredients_md'),
@@ -109,8 +122,16 @@ export const products = pgTable('products', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
-  catIdx: index('products_category_idx').on(t.categoryId),
   statusIdx: index('products_status_idx').on(t.status),
+}));
+
+export const productCategories = pgTable('product_categories', {
+  productId: uuid('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }),
+  categoryId: uuid('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  pk: primaryKey({ columns: [t.productId, t.categoryId] }),
+  categoryIdx: index('product_categories_category_idx').on(t.categoryId),
 }));
 
 export const productVariants = pgTable('product_variants', {
