@@ -70,7 +70,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
         {imageLoaded && <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/0 to-transparent" />}
       </div>
 
-    {imageLoaded &&  <div
+      <div
         role="group"
         aria-roledescription="slide"
         aria-label={`${activeIndex + 1} of ${banners.length}: ${banner.title}`}
@@ -95,7 +95,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
             )}
           </div>
         </div>
-      </div> }
+      </div>
 
       {banners.length > 1 && (
         <div className={`absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-2 backdrop-blur-sm ${imageLoaded ? 'bg-black/35' : 'bg-white/90 shadow-sm'}`}>
@@ -118,7 +118,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
             {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
           </button>
         </div>
-      )}c
+      )}
     </section>
   );
 }
