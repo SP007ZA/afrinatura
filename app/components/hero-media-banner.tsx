@@ -53,7 +53,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
         backgroundSize: 'min(85vw, 900px) auto',
       }}
     >
-      <div key={banner.id} className="absolute inset-0 animate-banner-fade">
+      <div key={banner.id} className={`absolute inset-0 animate-banner-fade ${imageLoaded ? 'bg-black sm:bg-transparent' : ''}`}>
         {imageSrc && (
           <Image
             src={imageSrc}
@@ -62,12 +62,11 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
             unoptimized
             priority={activeIndex === 0}
             sizes="100vw"
-            className="object-cover"
+            className="object-contain sm:object-cover"
             onLoad={() => setLoadedBanner({ id: banner.id, src: imageSrc })}
             onError={() => setLoadedBanner(null)}
           />
         )}
-        {imageLoaded && <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/0 to-transparent" />}
       </div>
 
       <div
