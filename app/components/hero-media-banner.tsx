@@ -11,7 +11,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [loadedBannerId, setLoadedBannerId] = useState<string | null>(null);
+  const [loadedBanner, setLoadedBanner] = useState<{ id: string; src: string } | null>(null);
 
   useEffect(() => {
     setActiveIndex((current) => Math.min(current, Math.max(0, banners.length - 1)));
@@ -32,7 +32,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
   const banner = banners[activeIndex] ?? banners[0];
   if (!banner) return null;
   const imageSrc = getProductImageSrc(banner.imageUrl);
-  const imageLoaded = loadedBannerId === banner.id;
+  const imageLoaded = loadedBanner?.id === banner.id && loadedBanner.src === imageSrc;
   const bannerHref = banner.linkUrl === '/shop' ? '/#shop' : banner.linkUrl;
   const isExternalLink = bannerHref.startsWith('https://');
   const linkLabel = banner.linkLabel.trim().toLowerCase() === 'shop now' ? 'Shop' : banner.linkLabel;
@@ -63,8 +63,8 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
             priority={activeIndex === 0}
             sizes="100vw"
             className="object-cover"
-            onLoad={() => setLoadedBannerId(banner.id)}
-            onError={() => setLoadedBannerId(null)}
+            onLoad={() => setLoadedBanner({ id: banner.id, src: imageSrc })}
+            onError={() => setLoadedBanner(null)}
           />
         )}
         {imageLoaded && <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/0 to-transparent" />}
@@ -77,7 +77,7 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
         aria-live="off"
         className="relative mx-auto flex min-h-[520px] max-w-7xl items-center px-6 py-24 sm:min-h-[580px] lg:min-h-[640px]"
       >
-        <div className="max-w-2xl pb-12">
+        <div className={`max-w-2xl pb-12 ${imageLoaded ? '' : 'invisible'}`}>
           <p className={`text-sm font-bold uppercase tracking-[0.24em] ${imageLoaded ? 'text-gold-light' : 'text-gold-dark'}`}>{banner.title}</p>
           <h1 className={`mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl md:text-6xl ${imageLoaded ? 'text-white' : 'text-brand-dark'}`}>
             {banner.heading}
