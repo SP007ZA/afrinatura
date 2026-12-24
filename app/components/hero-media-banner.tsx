@@ -45,53 +45,58 @@ export function HeroMediaBanner({ banners }: { banners: HeroBanner[] }) {
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`relative isolate min-h-[520px] overflow-hidden bg-white sm:min-h-[580px] lg:min-h-[640px] ${imageLoaded ? 'text-white' : 'text-brand-dark'}`}
+      className={`relative isolate min-h-[520px] overflow-hidden sm:min-h-[580px] lg:min-h-[640px] ${imageLoaded ? 'bg-brand-dark text-white sm:bg-white' : 'bg-white text-brand-dark'}`}
       style={{
-        backgroundImage: "url('/images/afrinatura-logo.png')",
+        backgroundImage: imageLoaded ? 'none' : "url('/images/afrinatura-logo.png')",
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
         backgroundSize: 'min(85vw, 900px) auto',
       }}
     >
-      <div key={banner.id} className={`absolute inset-0 animate-banner-fade ${imageLoaded ? 'bg-black sm:bg-transparent' : ''}`}>
-        {imageSrc && (
-          <Image
-            src={imageSrc}
-            alt={banner.imageAlt}
-            fill
-            unoptimized
-            priority={activeIndex === 0}
-            sizes="100vw"
-            className="object-contain sm:object-cover"
-            onLoad={() => setLoadedBanner({ id: banner.id, src: imageSrc })}
-            onError={() => setLoadedBanner(null)}
-          />
-        )}
-      </div>
-
       <div
         role="group"
         aria-roledescription="slide"
         aria-label={`${activeIndex + 1} of ${banners.length}: ${banner.title}`}
         aria-live="off"
-        className="relative mx-auto flex min-h-[520px] max-w-7xl items-center px-6 py-24 sm:min-h-[580px] lg:min-h-[640px]"
+        className="grid sm:block"
       >
-        <div className={`max-w-2xl pb-12 ${imageLoaded ? '' : 'invisible'}`}>
-          <p className={`text-sm font-bold uppercase tracking-[0.24em] ${imageLoaded ? 'text-gold-light' : 'text-gold-dark'}`}>{banner.title}</p>
-          <h1 className={`mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl md:text-6xl ${imageLoaded ? 'text-white' : 'text-brand-dark'}`}>
-            {banner.heading}
-          </h1>
-          {banner.description && <p className={`mt-6 max-w-xl text-lg leading-7 ${imageLoaded ? 'text-white/90' : 'text-stone-700'}`}>{banner.description}</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
-            {isExternalLink ? (
-              <a href={bannerHref} target="_blank" rel="noopener noreferrer" className={buttonClassName}>
-                {linkLabel}
-              </a>
-            ) : (
-              <Link href={bannerHref} className={buttonClassName}>
-                {linkLabel}
-              </Link>
-            )}
+        <div key={banner.id} className="relative row-start-2 animate-banner-fade sm:absolute sm:inset-0">
+          {imageSrc && (
+            <Image
+              src={imageSrc}
+              alt={banner.imageAlt}
+              width={1600}
+              height={900}
+              unoptimized
+              priority={activeIndex === 0}
+              sizes="100vw"
+              className="h-auto w-full sm:absolute sm:inset-0 sm:h-full sm:object-cover"
+              onLoad={() => setLoadedBanner({ id: banner.id, src: imageSrc })}
+              onError={() => setLoadedBanner(null)}
+            />
+          )}
+        </div>
+
+        <div className="contents sm:relative sm:mx-auto sm:flex sm:min-h-[580px] sm:max-w-7xl sm:items-center sm:px-6 sm:py-24 lg:min-h-[640px]">
+          <div className="contents sm:block sm:max-w-2xl sm:pb-12">
+            <div className={`row-start-1 px-6 pb-6 pt-10 sm:p-0 ${imageLoaded ? '' : 'invisible'}`}>
+              <p className={`text-sm font-bold uppercase tracking-[0.24em] ${imageLoaded ? 'text-gold-light' : 'text-gold-dark'}`}>{banner.title}</p>
+              <h1 className={`mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl md:text-6xl ${imageLoaded ? 'text-white' : 'text-brand-dark'}`}>
+                {banner.heading}
+              </h1>
+              {banner.description && <p className={`mt-6 max-w-xl text-lg leading-7 ${imageLoaded ? 'text-white/90' : 'text-stone-700'}`}>{banner.description}</p>}
+            </div>
+            <div className={`row-start-3 flex flex-wrap gap-3 px-6 pt-6 sm:mt-8 sm:p-0 ${banners.length > 1 ? 'pb-24' : 'pb-10'} ${imageLoaded ? '' : 'invisible'}`}>
+              {isExternalLink ? (
+                <a href={bannerHref} target="_blank" rel="noopener noreferrer" className={buttonClassName}>
+                  {linkLabel}
+                </a>
+              ) : (
+                <Link href={bannerHref} className={buttonClassName}>
+                  {linkLabel}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>
